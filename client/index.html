@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Posts</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        form, .post {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        input, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #2563eb;
+            color: white;
+        }
+
+        .delete {
+            background-color: #dc2626;
+        }
+
+        .edit {
+            background-color: #16a34a;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Gestion des Posts</h1>
+
+    <h2>Ajouter un nouveau post</h2>
+
+    <form id="postForm">
+        <input type="number" id="userId" placeholder="User ID" required>
+
+        <input type="text" id="title" placeholder="Titre" required>
+
+        <textarea id="body" placeholder="Contenu du post" required></textarea>
+
+        <button type="submit">Ajouter le post</button>
+    </form>
+
+    <h2>Liste des posts</h2>
+
+    <div id="postsContainer"></div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/posts';
+
+        function loadPosts() {
+            fetch(API_URL)
+                .then(response => response.json())
+                .then(posts => {
+                    const container = document.getElementById('postsContainer');
+
+                    container.innerHTML = '';
+
+                    posts.forEach(post => {
+                        const div = document.createElement('div');
+
+                        div.className = 'post';
+
+                        const title = document.createElement('h3');
+                        title.textContent = post.title;
+
+                        const content = document.createElement('p');
+                        content.textContent = post.body;
+
+                        const editButton = document.createElement('button');
+                        editButton.textContent = 'Modifier';
+                        editButton.className = 'edit';
+                        editButton.addEventListener('click', () => editPost(post.id));
+
+                        const deleteButton = document.createElement('button');
+                        deleteButton.textContent = 'Supprimer';
+                        deleteButton.className = 'delete';
+                        deleteButton.addEventListener('click', () => deletePost(post.id));
+
+                        div.appendChild(title);
+                        div.appendChild(content);
+                        div.appendChild(editButton);
+                        div.appendChild(deleteButton);
+
+                        container.appendChild(div);
+                    });
+                })
+                .catch(error => console.error('Erreur :', error));
+        }
+
+        document.getElementById('postForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const newPost = {
+                userId: Number(document.getElementById('userId').value),
+                title: document.getElementById('title').value,
+                body: document.getElementById('body').value
+            };
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(newPost)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+                document.getElementById('postForm').reset();
+                loadPosts();
+            })
+            .catch(error => console.error('Erreur :', error));
+        });
+
+        function editPost(id) {
+            const title = prompt('Nouveau titre :');
+            const body = prompt('Nouveau contenu :');
+
+            if (title === null || body === null) {
+                return;
+            }
+
+            fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ title, body })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+                loadPosts();
+            })
+            .catch(error => console.error('Erreur :', error));
+        }
+
+        function deletePost(id) {
+            if (!confirm('Voulez-vous vraiment supprimer ce post ?')) {
+                return;
+            }
+
+            fetch(`${API_URL}/${id}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+                loadPosts();
+            })
+            .catch(error => console.error('Erreur :', error));
+        }
+
+        loadPosts();
+    </script>
+
+</body>
+</html>
